@@ -11,7 +11,11 @@
 //! Text can't be selected in bevy_ui; use Copy or Share.
 
 use bevy::input::mouse::AccumulatedMouseMotion;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::text::FontSize;
+use bevy::ui::Pressed;
+use bevy::ui_widgets::{observe, Activate, Button as UiButton};
 
 use crate::{platform, CrashReport};
 
@@ -57,7 +61,7 @@ impl Plugin for CrashViewerPlugin {
         })
         .insert_resource(ClearColor(BG))
         .add_systems(Startup, setup)
-        .add_systems(Update, (button_system, scroll_system));
+        .add_systems(Update, (button_appearance_system, scroll_system));
     }
 }
 
@@ -127,7 +131,7 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
             root.spawn((
                 Text::new("The game crashed last time"),
                 TextFont {
-                    font_size: 22.0,
+                    font_size: FontSize::Px(22.0),
                     ..default()
                 },
                 TextColor(Color::WHITE),
@@ -135,7 +139,7 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
             root.spawn((
                 Text::new(data.report.headline()),
                 TextFont {
-                    font_size: 14.0,
+                    font_size: FontSize::Px(14.0),
                     ..default()
                 },
                 TextColor(Color::srgb(1.0, 0.65, 0.55)),
@@ -155,7 +159,8 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
                     ("Quit (keep report)", Action::Quit),
                 ] {
                     row.spawn((
-                        Button,
+                        UiButton,
+                        Hovered::default(),
                         Node {
                             padding: UiRect::axes(Val::Px(16.0), Val::Px(12.0)),
                             justify_content: JustifyContent::Center,
@@ -163,12 +168,20 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
                         },
                         BackgroundColor(BTN),
                         action,
+                        observe(move |_activate: On<Activate>,
+                            data: Res<ViewerData>,
+                            mut status: Query<&mut Text, With<StatusText>>| {
+                                let message = run_action(action, &data.report);
+                                for mut text in &mut status {
+                                    text.0 = message.clone();
+                                }
+                            }),
                     ))
                     .with_children(|b| {
                         b.spawn((
                             Text::new(label),
                             TextFont {
-                                font_size: 16.0,
+                                font_size: FontSize::Px(16.0),
                                 ..default()
                             },
                             TextColor(Color::WHITE),
@@ -179,7 +192,7 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
             root.spawn((
                 Text::new(""),
                 TextFont {
-                    font_size: 13.0,
+                    font_size: FontSize::Px(13.0),
                     ..default()
                 },
                 TextColor(Color::srgb(0.6, 0.9, 0.6)),
@@ -198,7 +211,7 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
                 vp.spawn((
                     Text::new(data.display.clone()),
                     TextFont {
-                        font_size: 12.0,
+                        font_size: FontSize::Px(12.0),
                         ..default()
                     },
                     TextColor(Color::srgb(0.85, 0.85, 0.85)),
@@ -241,31 +254,17 @@ fn run_action(action: Action, report: &CrashReport) -> String {
     }
 }
 
-fn button_system(
-    mut buttons: Query<(&Interaction, &Action, &mut BackgroundColor), Changed<Interaction>>,
-    data: Res<ViewerData>,
-    mut status: Query<&mut Text, With<StatusText>>,
+fn button_appearance_system(
+    mut buttons: Query<(&Hovered, Has<Pressed>, &mut BackgroundColor), With<UiButton>>,
 ) {
-    for (interaction, action, mut bg) in &mut buttons {
-        let message = match *interaction {
-            Interaction::Pressed => {
-                *bg = BackgroundColor(BTN_PRESSED);
-                Some(run_action(*action, &data.report))
-            }
-            Interaction::Hovered => {
-                *bg = BackgroundColor(BTN_HOVER);
-                None
-            }
-            Interaction::None => {
-                *bg = BackgroundColor(BTN);
-                None
-            }
+    for (hovered, pressed, mut background) in &mut buttons {
+        *background = if pressed {
+            BackgroundColor(BTN_PRESSED)
+        } else if hovered.get() {
+            BackgroundColor(BTN_HOVER)
+        } else {
+            BackgroundColor(BTN)
         };
-        if let Some(m) = message {
-            for mut t in &mut status {
-                t.0 = m.clone();
-            }
-        }
     }
 }
 

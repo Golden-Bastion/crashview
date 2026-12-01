@@ -26,9 +26,9 @@ dependency; the Bevy screen is an optional feature.
 
 ```toml
 [dependencies]
-crashview = { version = "0.1", features = ["viewer", "tracing"] }
+crashview = { version = "0.1.2", features = ["viewer", "tracing"] }
 # on desktop, for a working Copy button:
-# crashview = { version = "0.1", features = ["viewer", "tracing", "desktop-clipboard"] }
+# crashview = { version = "0.1.2", features = ["viewer", "tracing", "desktop-clipboard"] }
 # The `viewer` feature enables the UI renderer, widgets, picking, and default font.
 
 [profile.release]

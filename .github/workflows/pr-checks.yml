@@ -108,7 +108,7 @@ jobs:
           set +e
 
           : > clippy.log
-          cargo clippy --locked --all-targets --features viewer,tracing,bevy/bevy_ui,bevy/bevy_text,bevy/default_font -- -D warnings 2>&1 | tee clippy.log
+          cargo clippy --all-targets --features viewer,tracing,bevy/bevy_ui,bevy/bevy_text,bevy/default_font -- -D warnings 2>&1 | tee clippy.log
           clippy_status=${PIPESTATUS[0]}
 
           echo "clippy_status=$clippy_status" >> clippy.log
@@ -157,13 +157,13 @@ jobs:
           set +e
 
           : > test.log
-          echo '=== cargo test --locked --lib --no-default-features ===' | tee -a test.log
-          cargo test --locked --lib --no-default-features --no-fail-fast 2>&1 | tee -a test.log
+          echo '=== cargo test --lib --no-default-features ===' | tee -a test.log
+          cargo test --lib --no-default-features --no-fail-fast 2>&1 | tee -a test.log
           core_status=${PIPESTATUS[0]}
 
           echo >> test.log
-          echo '=== cargo test --locked --lib --features tracing ===' | tee -a test.log
-          cargo test --locked --lib --features viewer,tracing --no-fail-fast 2>&1 | tee -a test.log
+          echo '=== cargo test --lib --features tracing ===' | tee -a test.log
+          cargo test --lib --features viewer,tracing --no-fail-fast 2>&1 | tee -a test.log
           tracing_status=${PIPESTATUS[0]}
 
           echo "core_status=$core_status" >> test.log

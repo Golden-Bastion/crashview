@@ -37,7 +37,10 @@ pub struct CrashViewerPlugin {
 
 impl CrashViewerPlugin {
     pub fn new(report: CrashReport) -> Self {
-        Self { report, max_chars: 20_000 }
+        Self {
+            report,
+            max_chars: 20_000,
+        }
     }
     /// Characters of the report rendered on screen (Copy/Share send everything).
     pub fn max_chars(mut self, n: usize) -> Self {
@@ -123,12 +126,18 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
         .with_children(|root| {
             root.spawn((
                 Text::new("The game crashed last time"),
-                TextFont { font_size: 22.0, ..default() },
+                TextFont {
+                    font_size: 22.0,
+                    ..default()
+                },
                 TextColor(Color::WHITE),
             ));
             root.spawn((
                 Text::new(data.report.headline()),
-                TextFont { font_size: 14.0, ..default() },
+                TextFont {
+                    font_size: 14.0,
+                    ..default()
+                },
                 TextColor(Color::srgb(1.0, 0.65, 0.55)),
             ));
             root.spawn(Node {
@@ -158,7 +167,10 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
                     .with_children(|b| {
                         b.spawn((
                             Text::new(label),
-                            TextFont { font_size: 16.0, ..default() },
+                            TextFont {
+                                font_size: 16.0,
+                                ..default()
+                            },
                             TextColor(Color::WHITE),
                         ));
                     });
@@ -166,7 +178,10 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
             });
             root.spawn((
                 Text::new(""),
-                TextFont { font_size: 13.0, ..default() },
+                TextFont {
+                    font_size: 13.0,
+                    ..default()
+                },
                 TextColor(Color::srgb(0.6, 0.9, 0.6)),
                 StatusText,
             ));
@@ -182,7 +197,10 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
             .with_children(|vp| {
                 vp.spawn((
                     Text::new(data.display.clone()),
-                    TextFont { font_size: 12.0, ..default() },
+                    TextFont {
+                        font_size: 12.0,
+                        ..default()
+                    },
                     TextColor(Color::srgb(0.85, 0.85, 0.85)),
                     Node {
                         position_type: PositionType::Absolute,

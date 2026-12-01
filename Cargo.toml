@@ -1,0 +1,36 @@
+[package]
+name = "crashview"
+version = "0.1.1"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["right-ward"]
+repository = "https://github.com/right-ward/crashview"
+description = "Crash capture plus a next-launch crash screen for Rust apps and games (Android + desktop)"
+keywords = ["crash", "panic", "backtrace", "bevy", "android"]
+categories = ["development-tools::debugging", "game-development", "os::android-apis"]
+readme = "README.md"
+publish = true
+
+[features]
+default = []
+# `log_layer()`: a tracing layer that keeps the last N log lines for the report.
+tracing = ["dep:tracing", "dep:tracing-subscriber"]
+# `crashview::viewer`: bevy_ui crash screen + "healthy" marker plugin.
+viewer = ["dep:bevy"]
+# Desktop only: working Copy button (arboard).
+desktop-clipboard = ["dep:arboard"]
+
+[dependencies]
+tracing = { version = "0.1", optional = true }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["std"], optional = true }
+# Range so cargo unifies with whatever Bevy your game already uses.
+# The viewer only needs these Bevy features enabled in YOUR game's Cargo.toml:
+# bevy_ui, bevy_text, default_font (see README).
+bevy = { version = "0.20", default-features = false, optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+arboard = { version = "3", default-features = false, optional = true }

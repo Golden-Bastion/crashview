@@ -97,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo test --locked --all-targets --no-default-features
-          cargo test --locked --lib --features tracing
+          cargo test --locked --lib --features viewer,tracing
 
       - name: Verify release tag and package version
         if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.operation == 'release')

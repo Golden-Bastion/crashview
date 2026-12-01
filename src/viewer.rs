@@ -13,7 +13,7 @@
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::text::FontSize;
+use bevy::bevy_text::FontSize;
 use bevy::ui::Pressed;
 use bevy::ui_widgets::{observe, Activate, Button as UiButton};
 

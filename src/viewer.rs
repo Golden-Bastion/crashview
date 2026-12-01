@@ -1,11 +1,11 @@
 //! bevy_ui crash screen (feature `viewer`).
 //!
-//! Needs these Bevy features enabled in YOUR game's Cargo.toml:
-//! `bevy_ui`, `bevy_text`, `default_font`.
+//! The `viewer` feature enables Bevy 0.20's UI renderer, text, default font,
+//! UI widgets, and picking features.
 //!
-//! Written against the Bevy 0.17 UI API and kept deliberately small and
-//! boring (plain `Node`/`Text`/`Button`, resources for input, no events) so
-//! porting to another Bevy version means touching this one file.
+//! The screen uses `Node`/`Text`, the `ui_widgets::Button` widget and
+//! `Activate` observers. Platform-independent actions stay in this module so
+//! the screen can be adapted if a future Bevy release changes its UI API.
 //!
 //! Scrolling: drag with a finger / the mouse, or use arrow keys / PageUp/Down.
 //! Text can't be selected in bevy_ui; use Copy or Share.

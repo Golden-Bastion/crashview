@@ -10,7 +10,6 @@
 //! Scrolling: drag with a finger / the mouse, or use arrow keys / PageUp/Down.
 //! Text can't be selected in bevy_ui; use Copy or Share.
 
-use bevy::bevy_text::FontSize;
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;

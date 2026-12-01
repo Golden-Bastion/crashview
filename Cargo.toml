@@ -24,8 +24,8 @@ desktop-clipboard = ["dep:arboard"]
 tracing = { version = "0.1", optional = true }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["std"], optional = true }
 # Range so cargo unifies with whatever Bevy your game already uses.
-# The viewer only needs these Bevy features enabled in YOUR game's Cargo.toml:
-# bevy_ui, bevy_text, default_font (see README).
+# The viewer enables its UI renderer, font, widget, and picking features
+# through this optional dependency (see README).
 bevy = { version = "0.20", default-features = false, optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]

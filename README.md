@@ -29,7 +29,7 @@ dependency; the Bevy screen is an optional feature.
 crashview = { version = "0.1", features = ["viewer", "tracing"] }
 # on desktop, for a working Copy button:
 # crashview = { version = "0.1", features = ["viewer", "tracing", "desktop-clipboard"] }
-bevy = { version = "0.20", features = [ /* what you have, plus: */ "bevy_ui", "bevy_text", "default_font", "backtrace" ] }
+# The `viewer` feature enables the UI renderer, widgets, picking, and default font.
 
 [profile.release]
 debug = "line-tables-only"   # readable backtraces

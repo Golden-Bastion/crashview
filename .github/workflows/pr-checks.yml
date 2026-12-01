@@ -1,0 +1,189 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '**.rs'
+      - '.github/workflows/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Auto-format
+    if: github.actor != 'github-actions[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_PUSH_TOKEN || github.token }}
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1.17.0
+        with:
+          toolchain: stable
+          cache: false
+
+      - name: Format source
+        shell: bash
+        env:
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+
+          cargo fmt --all -v
+
+          if git diff --quiet; then
+            echo "Formatting is already clean."
+            exit 0
+          fi
+
+          git config user.email "110196116+right-ward@users.noreply.github.com"
+          git config user.name "right-ward"
+          git add --all
+          git commit -m "refactor: cargo-fmt"
+          git push origin "HEAD:$HEAD_BRANCH"
+
+  format-check:
+    name: Rustfmt (fork PRs)
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout PR commit
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          fetch-depth: 0
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1.17.0
+        with:
+          toolchain: stable
+          cache: true
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+  clippy:
+    name: Clippy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout PR commit
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          fetch-depth: 0
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1.17.0
+        with:
+          toolchain: stable
+          cache: true
+          cache-shared-key: clippy
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Run Clippy
+        shell: bash
+        run: |
+          set +e
+
+          : > clippy.log
+          cargo clippy --all-targets --features viewer,tracing,bevy/bevy_ui,bevy/bevy_text,bevy/default_font -- -D warnings 2>&1 | tee clippy.log
+          clippy_status=${PIPESTATUS[0]}
+
+          echo "clippy_status=$clippy_status" >> clippy.log
+          if [ "$clippy_status" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Archive Clippy log
+        if: always()
+        shell: bash
+        run: tar caf clippy-log.tar.xz clippy.log
+
+      - name: Upload Clippy log
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          path: clippy-log.tar.xz
+          if-no-files-found: error
+          retention-days: 3
+          archive: false
+          overwrite: true
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout PR commit
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          fetch-depth: 0
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1.17.0
+        with:
+          toolchain: stable
+          cache: true
+          cache-shared-key: test
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Run tests
+        shell: bash
+        run: |
+          set +e
+
+          : > test.log
+          echo '=== cargo test --lib --no-default-features ===' | tee -a test.log
+          cargo test --lib --no-default-features --no-fail-fast 2>&1 | tee -a test.log
+          core_status=${PIPESTATUS[0]}
+
+          echo >> test.log
+          echo '=== cargo test --lib --features tracing ===' | tee -a test.log
+          cargo test --lib --features viewer,tracing --no-fail-fast 2>&1 | tee -a test.log
+          tracing_status=${PIPESTATUS[0]}
+
+          echo "core_status=$core_status" >> test.log
+          echo "tracing_status=$tracing_status" >> test.log
+
+          if [ "$core_status" -ne 0 ] || [ "$tracing_status" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Archive test log
+        if: always()
+        shell: bash
+        run: tar caf test-log.tar.xz test.log
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          path: test-log.tar.xz
+          if-no-files-found: error
+          retention-days: 3
+          archive: false
+          overwrite: true

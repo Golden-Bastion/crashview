@@ -85,7 +85,11 @@ impl CrashReport {
 
     /// Move the report to `archive/` so the next launch starts the game normally.
     pub fn acknowledge(&self) -> io::Result<()> {
-        let dir = self.path.parent().map(Path::to_path_buf).unwrap_or_default();
+        let dir = self
+            .path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_default();
         let archive = dir.join(crate::ARCHIVE);
         fs::create_dir_all(&archive)?;
         let slug = match self.kind {
@@ -119,8 +123,21 @@ pub(crate) fn header(app: &str, version: &str, extra: &[(String, String)], kind:
     let _ = writeln!(s, "app: {app} {version}");
     let _ = writeln!(s, "kind: {kind}");
     let _ = writeln!(s, "time: {}", iso8601_utc(unix_now()));
-    let _ = writeln!(s, "platform: {} {}", std::env::consts::OS, std::env::consts::ARCH);
-    let _ = writeln!(s, "build: {}", if cfg!(debug_assertions) { "debug" } else { "release" });
+    let _ = writeln!(
+        s,
+        "platform: {} {}",
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
+    let _ = writeln!(
+        s,
+        "build: {}",
+        if cfg!(debug_assertions) {
+            "debug"
+        } else {
+            "release"
+        }
+    );
     for (k, v) in extra {
         let _ = writeln!(s, "{k}: {v}");
     }
@@ -199,6 +216,9 @@ mod tests {
         let t = truncate_for_ipc(&s, 5);
         assert!(t.starts_with("aéa"));
         assert!(t.contains("truncated"));
-        assert!(matches!(truncate_for_ipc("short", 100), Cow::Borrowed("short")));
+        assert!(matches!(
+            truncate_for_ipc("short", 100),
+            Cow::Borrowed("short")
+        ));
     }
 }

@@ -1,17 +1,20 @@
 //! bevy_ui crash screen (feature `viewer`).
 //!
-//! Needs these Bevy features enabled in YOUR game's Cargo.toml:
-//! `bevy_ui`, `bevy_text`, `default_font`.
+//! The `viewer` feature enables Bevy 0.20's UI renderer, text, default font,
+//! UI widgets, and picking features.
 //!
-//! Written against the Bevy 0.17 UI API and kept deliberately small and
-//! boring (plain `Node`/`Text`/`Button`, resources for input, no events) so
-//! porting to another Bevy version means touching this one file.
+//! The screen uses `Node`/`Text`, the `ui_widgets::Button` widget and
+//! `Activate` observers. Platform-independent actions stay in this module so
+//! the screen can be adapted if a future Bevy release changes its UI API.
 //!
 //! Scrolling: drag with a finger / the mouse, or use arrow keys / PageUp/Down.
 //! Text can't be selected in bevy_ui; use Copy or Share.
 
 use bevy::input::mouse::AccumulatedMouseMotion;
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::ui::Pressed;
+use bevy::ui_widgets::{observe, Activate, Button as UiButton};
 
 use crate::{platform, CrashReport};
 
@@ -37,7 +40,10 @@ pub struct CrashViewerPlugin {
 
 impl CrashViewerPlugin {
     pub fn new(report: CrashReport) -> Self {
-        Self { report, max_chars: 20_000 }
+        Self {
+            report,
+            max_chars: 20_000,
+        }
     }
     /// Characters of the report rendered on screen (Copy/Share send everything).
     pub fn max_chars(mut self, n: usize) -> Self {
@@ -54,7 +60,7 @@ impl Plugin for CrashViewerPlugin {
         })
         .insert_resource(ClearColor(BG))
         .add_systems(Startup, setup)
-        .add_systems(Update, (button_system, scroll_system));
+        .add_systems(Update, (button_appearance_system, scroll_system));
     }
 }
 
@@ -123,12 +129,18 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
         .with_children(|root| {
             root.spawn((
                 Text::new("The game crashed last time"),
-                TextFont { font_size: 22.0, ..default() },
+                TextFont {
+                    font_size: FontSize::Px(22.0),
+                    ..default()
+                },
                 TextColor(Color::WHITE),
             ));
             root.spawn((
                 Text::new(data.report.headline()),
-                TextFont { font_size: 14.0, ..default() },
+                TextFont {
+                    font_size: FontSize::Px(14.0),
+                    ..default()
+                },
                 TextColor(Color::srgb(1.0, 0.65, 0.55)),
             ));
             root.spawn(Node {
@@ -146,7 +158,8 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
                     ("Quit (keep report)", Action::Quit),
                 ] {
                     row.spawn((
-                        Button,
+                        UiButton,
+                        Hovered::default(),
                         Node {
                             padding: UiRect::axes(Val::Px(16.0), Val::Px(12.0)),
                             justify_content: JustifyContent::Center,
@@ -154,11 +167,22 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
                         },
                         BackgroundColor(BTN),
                         action,
+                        observe(move |_activate: On<Activate>,
+                            data: Res<ViewerData>,
+                            mut status: Query<&mut Text, With<StatusText>>| {
+                                let message = run_action(action, &data.report);
+                                for mut text in &mut status {
+                                    text.0 = message.clone();
+                                }
+                            }),
                     ))
                     .with_children(|b| {
                         b.spawn((
                             Text::new(label),
-                            TextFont { font_size: 16.0, ..default() },
+                            TextFont {
+                                font_size: FontSize::Px(16.0),
+                                ..default()
+                            },
                             TextColor(Color::WHITE),
                         ));
                     });
@@ -166,7 +190,10 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
             });
             root.spawn((
                 Text::new(""),
-                TextFont { font_size: 13.0, ..default() },
+                TextFont {
+                    font_size: FontSize::Px(13.0),
+                    ..default()
+                },
                 TextColor(Color::srgb(0.6, 0.9, 0.6)),
                 StatusText,
             ));
@@ -182,7 +209,10 @@ fn setup(mut commands: Commands, data: Res<ViewerData>) {
             .with_children(|vp| {
                 vp.spawn((
                     Text::new(data.display.clone()),
-                    TextFont { font_size: 12.0, ..default() },
+                    TextFont {
+                        font_size: FontSize::Px(12.0),
+                        ..default()
+                    },
                     TextColor(Color::srgb(0.85, 0.85, 0.85)),
                     Node {
                         position_type: PositionType::Absolute,
@@ -223,34 +253,21 @@ fn run_action(action: Action, report: &CrashReport) -> String {
     }
 }
 
-fn button_system(
-    mut buttons: Query<(&Interaction, &Action, &mut BackgroundColor), Changed<Interaction>>,
-    data: Res<ViewerData>,
-    mut status: Query<&mut Text, With<StatusText>>,
+fn button_appearance_system(
+    mut buttons: Query<(&Hovered, Has<Pressed>, &mut BackgroundColor), With<UiButton>>,
 ) {
-    for (interaction, action, mut bg) in &mut buttons {
-        let message = match *interaction {
-            Interaction::Pressed => {
-                *bg = BackgroundColor(BTN_PRESSED);
-                Some(run_action(*action, &data.report))
-            }
-            Interaction::Hovered => {
-                *bg = BackgroundColor(BTN_HOVER);
-                None
-            }
-            Interaction::None => {
-                *bg = BackgroundColor(BTN);
-                None
-            }
+    for (hovered, pressed, mut background) in &mut buttons {
+        *background = if pressed {
+            BackgroundColor(BTN_PRESSED)
+        } else if hovered.get() {
+            BackgroundColor(BTN_HOVER)
+        } else {
+            BackgroundColor(BTN)
         };
-        if let Some(m) = message {
-            for mut t in &mut status {
-                t.0 = m.clone();
-            }
-        }
     }
 }
 
+#[allow(clippy::too_many_arguments)] // Bevy injects these independent input, window, and UI queries.
 fn scroll_system(
     touches: Res<Touches>,
     mouse_buttons: Res<ButtonInput<MouseButton>>,

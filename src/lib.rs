@@ -225,7 +225,11 @@ fn detect_pending(dir: &Path, cfg: &Config) -> Option<CrashReport> {
     );
     report::section(&mut text, "previous run", &prev);
     if let Some(lc) = platform::logcat_tail(500) {
-        report::section(&mut text, "logcat (last 500 lines; may include this launch)", &lc);
+        report::section(
+            &mut text,
+            "logcat (last 500 lines; may include this launch)",
+            &lc,
+        );
     }
     let _ = report::write_atomic(&pending_path, &text);
     Some(CrashReport::new(text, pending_path))
@@ -235,9 +239,7 @@ fn install_hook() {
     let prev = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         // Never let reporting itself panic (that would abort without a report).
-        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            write_panic_report(info)
-        }));
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| write_panic_report(info)));
         prev(info);
     }));
 }
@@ -273,7 +275,11 @@ fn write_panic_report(info: &std::panic::PanicHookInfo<'_>) {
     text.push('\n');
     // force_capture ignores RUST_BACKTRACE. `{:#}` = every frame, unfiltered.
     let bt = std::backtrace::Backtrace::force_capture();
-    let bt_text = if st.full_backtraces { format!("{bt:#}") } else { bt.to_string() };
+    let bt_text = if st.full_backtraces {
+        format!("{bt:#}")
+    } else {
+        bt.to_string()
+    };
     report::section(&mut text, "backtrace", &bt_text);
     report::section(&mut text, "recent log", &logbuf::snapshot());
     if let Some(lc) = platform::logcat_tail(300) {
@@ -316,7 +322,11 @@ mod tests {
     #[test]
     fn panic_file_is_pending_and_clears_lock() {
         let d = tmp("panic");
-        fs::write(d.join(PENDING), "== crashview report ==\nkind: panic\nmessage: boom\n").unwrap();
+        fs::write(
+            d.join(PENDING),
+            "== crashview report ==\nkind: panic\nmessage: boom\n",
+        )
+        .unwrap();
         fs::write(d.join(SENTINEL), "x").unwrap();
         let r = detect_pending(&d, &Config::new("t", "0")).expect("pending");
         assert_eq!(r.kind(), CrashKind::Panic);

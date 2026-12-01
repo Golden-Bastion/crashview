@@ -163,7 +163,7 @@ jobs:
 
           echo >> test.log
           echo '=== cargo test --locked --lib --features tracing ===' | tee -a test.log
-          cargo test --locked --lib --features tracing --no-fail-fast 2>&1 | tee -a test.log
+          cargo test --locked --lib --features viewer,tracing --no-fail-fast 2>&1 | tee -a test.log
           tracing_status=${PIPESTATUS[0]}
 
           echo "core_status=$core_status" >> test.log

@@ -267,6 +267,7 @@ fn button_appearance_system(
     }
 }
 
+#[allow(clippy::too_many_arguments)] // Bevy injects these independent input, window, and UI queries.
 fn scroll_system(
     touches: Res<Touches>,
     mouse_buttons: Res<ButtonInput<MouseButton>>,

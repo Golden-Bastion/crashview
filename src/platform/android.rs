@@ -21,7 +21,11 @@ fn with_env<R>(
     let vm = unsafe { JavaVM::from_raw(ctx.vm().cast()) }.map_err(|e| e.to_string())?;
     let activity = unsafe { JObject::from_raw(ctx.context().cast()) };
     let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
-    let result = f(&mut *env, &activity);
+
+    // AttachCurrentThread is a no-op when this is already an attached thread.
+    // In that case, local JNI references would otherwise accumulate until the
+    // thread exits. Bound every platform operation to its own local frame.
+    let result = env.with_local_frame(32, |env| f(env, &activity));
     if result.is_err() {
         let _ = env.exception_clear();
     }

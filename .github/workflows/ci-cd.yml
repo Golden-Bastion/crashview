@@ -130,7 +130,13 @@ jobs:
 
       - name: Verify crate package
         if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.operation == 'release')
-        run: cargo package --features viewer,tracing,desktop-clipboard,bevy/bevy_ui,bevy/bevy_text,bevy/default_font
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Cargo may rewrite Cargo.lock while preparing the package. The checkout
+          # is clean, so allow that generated lockfile change but reject source edits.
+          cargo package --features viewer,tracing,desktop-clipboard,bevy/bevy_ui,bevy/bevy_text,bevy/default_font --allow-dirty
+          git diff --exit-code -- . ':(exclude)Cargo.lock'
 
   release:
     name: Publish GitHub Release
